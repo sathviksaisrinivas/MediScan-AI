@@ -1,0 +1,51 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: mediscan
+      POSTGRES_PASSWORD: mediscanpass
+      POSTGRES_DB: mediscan_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - mediscan-net
+
+  backend:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mediscan_db
+      SPRING_DATASOURCE_USERNAME: mediscan
+      SPRING_DATASOURCE_PASSWORD: mediscanpass
+      AI_SERVICE_URL: http://ai-service:8000
+      JWT_SECRET: verysecret_change_in_prod
+    depends_on:
+      - postgres
+      - ai-service
+    networks:
+      - mediscan-net
+
+  ai-service:
+    build: ./ai-service
+    ports:
+      - "8000:8000"
+    networks:
+      - mediscan-net
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:8080
+    networks:
+      - mediscan-net
+
+volumes:
+  postgres_data:
+
+networks:
+  mediscan-net:
+    driver: bridge
